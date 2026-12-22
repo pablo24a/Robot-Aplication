@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arena</title>
 <meta name="claude:search" content="App móvil para organizar competiciones de robótica: calendario mensual con el cartel de cada evento de fondo, fichas de robots con ranking, medallero, gráficas y comparador, y resultados con grupos y cuadros eliminatorios. Los organizadores proponen competiciones con cartel, días, categorías con horario y web, y un administrador las verifica antes de publicarlas. Diseño rojo y blanco con pestañas inferiores, al estilo de una app de seguimiento deportivo.">
+<script src="config.js"></script>
 <script>window.FONT_URL="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap";try{if(localStorage.getItem("arena-priv")==="all"){const l=document.createElement("link");l.rel="stylesheet";l.href=FONT_URL;document.head.appendChild(l)}}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111317);--ink:light-dark(#121417,#eef0f3);--mut:light-dark(#5d636d,#9ba2ad);--line:light-dark(#e3e5e9,#2a2e36);--card:light-dark(#f3f4f6,#1b1e24);--red:#d62828;--redt:light-dark(#b81f1f,#ff6b6b);--blue:light-dark(#1f5fd1,#7aa5ff);--gra:#1c1f25}
@@ -552,11 +553,13 @@ function sample(){
 }
 
 /* ===== CONEXIÓN CON SUPABASE =====
+   Lo normal es poner estos datos en el archivo config.js, junto a este index.html,
+   y así no hay que tocar este archivo al actualizarlo. Si no hay config.js, se usan los de aquí.
    Pega aquí la "Project URL" y la "Publishable key" (sb_publishable_...) de tu proyecto (Supabase → Project Settings → API Keys).
    Si las dejas vacías, la app funciona como prototipo y guarda los datos solo en este navegador. */
-const CFG={url:'https://kgcfhriovwjjbjiyjqhf.supabase.co/rest/v1/',key:'sb_publishable_nIjCIis9FCVBGXu01nTmcw_RLG7qb1N'};
+const CFG=Object.assign({url:'',key:''},window.ARENA_CONFIG?.supabase);
 /* Datos del responsable para la política de privacidad: quién gestiona la app y un email de contacto. */
-const PRIV={responsable:'Pablo Acebes',contacto:'pablo24acebes@gmail.com'};
+const PRIV=Object.assign({responsable:'',contacto:''},window.ARENA_CONFIG?.privacidad);
 const PRIV_VER='1 · 22 dic 2026';
 const CLOUD=!!(CFG.url&&CFG.key);
 const APP_VER='22 dic 2026 · 13:35';
@@ -786,7 +789,7 @@ function loginSheet(msg){openSheet('Entrar',`${msg?`<p class="meta">${esc(msg)}<
     sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>toast(error?'No se pudo enviar el enlace: '+error.message:'Te hemos enviado un enlace a '+em+'. Ábrelo para entrar.'))},'Enviar enlace')}
 function accountSheet(){openSheet('Mi cuenta',`<p>Has entrado como <b>${esc(me.email)}</b>.</p><p class="meta">${isAdmin()?'Eres administrador: verificas propuestas y registras resultados.':'Puedes proponer competiciones y dar de alta tus robots. El administrador los revisa antes de publicarlos.'}</p><p class="meta">Aceptaste la política de privacidad${me.priv?' (versión '+esc(me.priv)+')':''}. <button type="button" class="lnkb" data-act="privacy">Leerla</button>. Para borrar tu cuenta o tus datos, escribe a ${PRIV.contacto?esc(PRIV.contacto):'la persona responsable'}.</p><button type="button" class="sec dan" data-act="logout" style="margin-top:8px">Cerrar sesión</button>`,()=>{},'Listo')}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
-function shrink(file,m=640){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+function shrink(file,m=640){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let alpha=false;if(/png|webp|gif/.test(file.type)){try{const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){alpha=true;break}}catch(e){alpha=true}}res(alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 let ui={tab:'cal',view:null,month:iso(today()).slice(0,7)};
 const comp=id=>S.comps.find(c=>c.id===id);
 const robot=id=>S.robots.find(r=>r.id===id);
