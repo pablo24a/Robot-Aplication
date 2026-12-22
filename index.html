@@ -282,6 +282,8 @@ details.info{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
 .gl{margin-top:8px}.gl .bm{max-width:320px}
 .edl{margin-top:24px;border-top:1px solid var(--line)}
 .rv{border-radius:16px;padding:12px 14px;margin-top:14px;background:#fff3cd;color:#5c4400}
+.diff{margin:8px 0 0;padding-left:18px;font-size:14px}.diff li{margin:3px 0}.diff s{opacity:.6}
+.dimg{width:54px;height:40px;object-fit:contain;vertical-align:middle;border-radius:6px;background:#fff}
 .rv.rejected{background:#fde2e2;color:#7f1d1d}
 .rv b{display:block;font-size:16px}.rv span{font-size:14px}
 .pb{position:absolute;right:8px;top:8px;background:#fff3cd;color:#5c4400;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px}
@@ -368,7 +370,8 @@ legend{font-size:14px;font-weight:600;padding:0}
 <div id="sheet" hidden></div><div id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pv-t"></div>
 <style id="anim">
 .ph{position:relative;isolation:isolate}
-.ph.cut{background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 40%,#1b1e24) 0%,#0c0d10 75%)}
+.ph.cut{background:radial-gradient(circle at 50% 40%,light-dark(#ffffff,color-mix(in srgb,var(--c) 35%,#1b1e24)) 0%,light-dark(color-mix(in srgb,var(--c) 22%,#ffffff),#0c0d10) 80%)}
+.ph.cut img{filter:drop-shadow(0 12px 12px rgba(0,0,0,.28))}
 .ph.cut img{object-fit:contain;padding:12% 10%;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
 .ph.cut::after{content:'';position:absolute;left:22%;right:22%;bottom:9%;height:9%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.45),transparent 70%);z-index:-1}
 .rhero .ph{cursor:pointer;min-height:220px}
@@ -704,7 +707,7 @@ const STL={pendiente:'Pendiente de verificar',aprobada:'Publicada',rechazada:'Re
 /* ---------- Sincronización con Supabase ---------- */
 const ser=m=>new Map([...m].map(([k,v])=>[k,JSON.stringify(v)]));
 function compRow(c,status,proposed){return{id:c.id,name:c.name,date:c.date,end_date:c.end||null,deadline:c.deadline||null,place:c.place||'',cats:c.cats||[],times:c.times||{},extras:c.extras||'',web:c.web||'',poster:c.poster||'',logo:c.logo||'',organizer:c.organizer||'',notes:c.notes||'',status,reason:c.reason||'',proposed:!!proposed,sent_at:c.sentAt||null}}
-function robotRow(r){const w=parseInt(r.weight);return{id:r.id,name:r.name,cat:r.cat,version:r.version||'',weight:Number.isFinite(w)?w:null,notes:r.notes||'',team:r.team||'',kind:r.kind||'',mcu:r.mcu||'',motors:r.motors||'',battery:r.battery||'',photo:r.photo||'',anim:r.anim||'',status:r.status||'published',reason:r.reason||''}}
+function robotRow(r){const w=parseInt(r.weight);return{id:r.id,name:r.name,cat:r.cat,version:r.version||'',weight:Number.isFinite(w)?w:null,notes:r.notes||'',team:r.team||'',kind:r.kind||'',mcu:r.mcu||'',motors:r.motors||'',battery:r.battery||'',photo:r.photo||'',anim:r.anim||'',status:r.status||'published',reason:r.reason||'',pending:r.pending||null}}
 function resultRow(x){return{id:x.id,match_id:x.matchId||null,comp_id:x.compId,robot_id:x.robotId,rival:x.rival||'',outcome:x.outcome||null,phase:x.phase||'',time:Number.isFinite(x.time)?x.time:null,score:x.score||'',method:x.method||'',pos:x.pos||null}}
 function snapshotRows(){
   const competitions=new Map();
@@ -718,7 +721,7 @@ const snapLast=()=>{const n=snapshotRows();return{competitions:ser(n.competition
 function dataToBlob(d){const i=d.indexOf(','),mime=/data:([^;]+)/.exec(d.slice(0,i))[1],bin=atob(d.slice(i+1)),a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);return new Blob([a],{type:mime})}
 async function uploadImages(){
   if(!me)return;const done=new Map();
-  for(const o of[...S.comps,...(S.subs||[]),...S.robots])for(const f of['poster','logo','photo']){
+  for(const o of[...S.comps,...(S.subs||[]),...S.robots,...S.robots.map(r=>r.pending).filter(Boolean)])for(const f of['poster','logo','photo']){
     const v=o[f];if(typeof v!=='string'||!(v.startsWith('data:')||v.startsWith('builtin:')))continue;
     if(done.has(v)){o[f]=done.get(v);continue}
     const d=v.startsWith('builtin:')?POSTERS[v.slice(8)]:v;if(!d){o[f]='';continue}
@@ -745,7 +748,7 @@ async function loadCloud(){
   const fromC=c=>({id:c.id,name:c.name,date:c.date,end:c.end_date||'',deadline:c.deadline||'',place:c.place,cats:c.cats||[],times:c.times||{},extras:c.extras,web:c.web,poster:c.poster,logo:c.logo,organizer:c.organizer,notes:c.notes,proposed:c.proposed,reason:c.reason,sentAt:c.sent_at||'',createdBy:c.created_by,contact:emails[c.created_by]||''});
   const comps=cs.filter(c=>c.status==='published').map(fromC);
   const subs=cs.filter(c=>c.proposed||c.status!=='published').map(c=>({...fromC(c),status:c.status==='published'?'aprobada':c.status==='rejected'?'rechazada':'pendiente',...(c.status==='published'?{compId:c.id}:{})}));
-  const robots=rs.map(r=>({id:r.id,name:r.name,cat:r.cat,version:r.version,weight:r.weight??'',notes:r.notes,team:r.team,kind:r.kind,mcu:r.mcu,motors:r.motors,battery:r.battery,photo:r.photo,anim:r.anim,status:r.status,reason:r.reason,owner:r.owner,ownerEmail:emails[r.owner]||''}));
+  const robots=rs.map(r=>({...(r.pending?{pending:r.pending}:{}),id:r.id,name:r.name,cat:r.cat,version:r.version,weight:r.weight??'',notes:r.notes,team:r.team,kind:r.kind,mcu:r.mcu,motors:r.motors,battery:r.battery,photo:r.photo,anim:r.anim,status:r.status,reason:r.reason,owner:r.owner,ownerEmail:emails[r.owner]||''}));
   const results=xs.map(x=>{const o={id:x.id,compId:x.comp_id,robotId:x.robot_id};if(x.match_id)o.matchId=x.match_id;if(x.rival)o.rival=x.rival;if(x.outcome)o.outcome=x.outcome;if(x.phase)o.phase=x.phase;if(x.time!=null)o.time=+x.time;if(x.score)o.score=x.score;if(x.method)o.method=x.method;if(x.pos)o.pos=x.pos;return o});
   S={robots,comps,results,subs,mig:{}};LAST=snapLast();CLOUD_READY=true;cacheCloud();render();
 }
@@ -811,7 +814,7 @@ function monthHTML(){
 function calHTML(){
   const t=today(),up=S.comps.filter(c=>pd(c.date)>=t).sort(by),past=S.comps.filter(c=>pd(c.date)<t).sort(by).reverse(),n=up[0];
   let h='';
-  const pend=(S.subs||[]).filter(x=>x.status==='pendiente'),pr=S.robots.filter(r=>r.status==='pending'),np=pend.length+pr.length;
+  const pend=(S.subs||[]).filter(x=>x.status==='pendiente'),pr=S.robots.filter(r=>r.status==='pending'||r.pending),np=pend.length+pr.length;
   if(isAdmin()){if(np)h+=`<button class="alert" data-act="review"><b>${np}</b><span>${[pend.length?`${pend.length} ${pend.length>1?'competiciones':'competición'}`:'',pr.length?`${pr.length} ${pr.length>1?'robots':'robot'}`:''].filter(Boolean).join(' y ')} ${np>1?'esperan':'espera'} tu verificación</span><em>Revisar ›</em></button>`}
   else h+=`<section class="orgbar"><p>${CLOUD?(me?'¿Organizas una competición? Envíala y aparecerá en el calendario cuando se verifique.':'¿Organizas una competición de robótica? Entra con tu email y propónla para que aparezca en el calendario.'):'Estás usando la app como <b>organizador</b>. Envía tu competición y aparecerá en el calendario cuando el administrador la verifique.'}</p><button class="pri" data-act="propose">Proponer una competición</button></section>`+(S.subs?.length&&(!CLOUD||me)?'<h2>Mis propuestas</h2>'+[...S.subs].reverse().map(x=>subCard(x,false)).join(''):'');
   const nps=n&&posterSrc(n.poster);
@@ -832,9 +835,10 @@ function subCard(x,admin=true){
 }
 function reviewHTML(){
   const subs=[...(S.subs||[])].sort((a,b)=>(a.status==='pendiente'?0:1)-(b.status==='pendiente'?0:1)||(b.sentAt||'').localeCompare(a.sentAt||''));
-  const np=subs.filter(x=>x.status==='pendiente').length,pr=S.robots.filter(r=>r.status==='pending');
+  const np=subs.filter(x=>x.status==='pendiente').length,pr=S.robots.filter(r=>r.status==='pending'),pc=S.robots.filter(r=>r.pending&&r.status!=='pending');
   const rob=pr.length?`<h2>Robots nuevos</h2>${pr.map(r=>{const k=CAT[r.cat]||CAT.vel;return `<article class="subc" style="--c:${k.c}"><div class="sg">${photoHTML(r.photo,'sp')}<div class="sb"><span class="pill p-pendiente">Pendiente de verificar</span><h3>${esc(r.name)}</h3><p class="meta">${k.n}${r.team?' · '+esc(r.team):''}${r.kind?' · '+esc(r.kind):''}</p><p class="meta">${r.ownerEmail?'Enviado por '+esc(r.ownerEmail):''}</p><button class="back" data-robot="${esc(r.id)}">Ver ficha ›</button></div></div><div class="acts"><button class="pri sm" data-act="approve-robot" data-id="${esc(r.id)}">Aprobar y publicar</button><button class="sec dan" data-act="reject-robot" data-id="${esc(r.id)}">Rechazar</button></div></article>`}).join('')}<h2>Competiciones</h2>`:'';
-  return `<button class="back" data-act="back">‹ Volver</button><h1 class="ttl">Verificar</h1>${rob}<p class="meta">${np?`${np} pendiente${np>1?'s':''}. `:''}Las propuestas de los organizadores no salen en el calendario hasta que las apruebes.</p>${subs.length?subs.map(x=>subCard(x)).join(''):'<p class="empty">No hay propuestas.</p>'}`;
+  const chg=pc.length?`<h2>Cambios en robots publicados</h2>${pc.map(r=>`<article class="subc" style="--c:${(CAT[r.cat]||CAT.vel).c}"><div class="sg">${photoHTML(r.photo,'sp')}<div class="sb"><span class="pill p-pendiente">Cambios pendientes</span><h3>${esc(r.name)}</h3><p class="meta">${r.ownerEmail?'Propuestos por '+esc(r.ownerEmail):''}</p>${diffHTML(r)}</div></div><div class="acts"><button class="pri sm" data-act="approve-changes" data-id="${esc(r.id)}">Aprobar cambios</button><button class="sec dan" data-act="reject-changes" data-id="${esc(r.id)}">Descartar</button></div></article>`).join('')}`:'';
+  return `<button class="back" data-act="back">‹ Volver</button><h1 class="ttl">Verificar</h1>${rob}${chg}${(rob||chg)&&!rob?'<h2>Competiciones</h2>':''}<p class="meta">${np?`${np} pendiente${np>1?'s':''}. `:''}Las propuestas de los organizadores no salen en el calendario hasta que las apruebes.</p>${subs.length?subs.map(x=>subCard(x)).join(''):'<p class="empty">No hay propuestas.</p>'}`;
 }
 
 /* ---------- Resultados ---------- */
@@ -1006,12 +1010,15 @@ const bar=(v,max,cls='bv')=>`<span class="hb"><i class="${cls}" style="width:${m
 function donut(V,D,E){const t=V+D+E||1,C=2*Math.PI*42;let off=0;const seg=(n,col)=>{const len=n/t*C,s=`<circle cx="60" cy="60" r="42" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return n?s:''};
   return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="${V} victorias, ${D} derrotas, ${E} empates"><circle cx="60" cy="60" r="42" fill="none" stroke="var(--card)" stroke-width="16"/>${seg(V,'var(--blue)')}${seg(D,'var(--red)')}${seg(E,'#8a9099')}<text x="60" y="58" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${Math.round(V/t*100)}%</text><text x="60" y="76" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">victorias</text></svg>`}
 const KIND={vel:'Sensores',sumo:'Estilo',bb:'Tipo de arma'};
+const FLD={name:'Nombre',cat:'Categoría',version:'Versión',weight:'Peso (g)',notes:'Notas',team:'Equipo',kind:'Tipo',mcu:'Microcontrolador',motors:'Motores',battery:'Batería',photo:'Foto'};
+function diffHTML(r){const p=r.pending||{};return `<ul class="diff">${Object.keys(p).filter(k=>FLD[k]).map(k=>{const v=x=>k==='cat'?(CAT[x]?.n||x):k==='photo'?(x?'nueva foto':'sin foto'):(x===''||x==null?'—':x);return `<li><b>${FLD[k]}:</b> <s>${esc(v(r[k]))}</s> → ${k==='photo'&&posterSrc(p.photo)?`<img class="dimg" src="${posterSrc(p.photo)}" alt="">`:esc(v(p[k]))}</li>`}).join('')}</ul>`}
 function robotHTML(id){
   const r=robot(id);if(!r){ui.view=null;return tabHTML()}
   const s=stats(r),d=deep(r),k=CAT[r.cat]||CAT.vel,rk=rankOf(r),E=elo();
   let h=`<button class="back" data-act="back">‹ Volver</button>
   <div class="rhero" style="--c:${k.c}">${photoHTML(r.photo,'hp',r.anim)}<div class="rh"><span class="tag" style="--c:${k.c}">${k.n}</span><h1>${esc(r.name)}</h1><p class="meta">${[r.team,r.version,r.weight?r.weight+' g':''].filter(Boolean).map(esc).join(' · ')||'Sin ficha técnica'}</p>
   ${rk?`<div class="rank"><b>#${rk.n}</b><span>Puntuación<br><strong>${rk.elo}</strong></span></div>`:''}</div></div>`;
+  if(r.pending&&(isAdmin()||canEditRobot(r)))h+=`<div class="rv"><b>Cambios pendientes de revisión</b><span>${isAdmin()?'El equipo ha propuesto estos cambios. La ficha pública no cambia hasta que los apruebes.':'Has propuesto estos cambios. La ficha pública seguirá como estaba hasta que el administrador los revise.'}</span>${diffHTML(r)}${isAdmin()?`<div class="acts" style="margin-top:10px"><button class="pri sm" data-act="approve-changes" data-id="${esc(r.id)}">Aprobar cambios</button><button class="sec dan" data-act="reject-changes" data-id="${esc(r.id)}">Descartar</button></div>`:''}</div>`;
   if(r.status==='pending'||r.status==='rejected')h+=`<div class="rv ${r.status}"><b>${r.status==='pending'?'Pendiente de revisión':'Rechazado'}</b><span>${r.status==='pending'?(isAdmin()?'Solo lo ven el equipo que lo envió y los administradores.':'Solo lo ves tú y el administrador. Se publicará cuando se revise.'):esc(r.reason||'Sin motivo indicado.')+(canEditRobot(r)&&!isAdmin()?' Edítalo para enviarlo otra vez.':'')}</span>${isAdmin()&&r.status==='pending'?`<div class="acts" style="margin-top:10px"><button class="pri sm" data-act="approve-robot" data-id="${esc(r.id)}">Aprobar y publicar</button><button class="sec dan" data-act="reject-robot" data-id="${esc(r.id)}">Rechazar</button></div>`:''}</div>`;
   if(posterSrc(r.photo)&&canEditRobot(r))h+=`<div class="anims"><span>Animación de la foto</span><div class="chips">${ANIMS.map(([a,n])=>`<button class="chip" data-anim="${a}" data-id="${esc(r.id)}" aria-pressed="${(r.anim||'')===a}">${n}</button>`).join('')}</div><p class="meta">Toca la foto para ver un golpe.</p></div>`;
   h+=`<div class="medals"><div class="md m1"><b>${d.med[0]}</b><span>Oros</span></div><div class="md m2"><b>${d.med[1]}</b><span>Platas</span></div><div class="md m3"><b>${d.med[2]}</b><span>Bronces</span></div><div class="md"><b>${d.traj.length}</b><span>Eventos</span></div></div>`;
@@ -1147,7 +1154,7 @@ function eventForm(e0,mode){
   $('f-nologo').onclick=()=>{logo='';updL()};
 }
 function robotForm(r){
-  const e=r||{cat:'vel'};let photo=posterSrc(e.photo)?e.photo:'';
+  const e=r?(r.pending&&!isAdmin()?{...r,...r.pending}:r):{cat:'vel'};let photo=posterSrc(e.photo)?e.photo:'';
   openSheet(r?'Editar robot':'Nuevo robot',
   `<div class="prow"><span id="f-prev" style="--c:${(CAT[e.cat]||CAT.vel).c}">${photoHTML(photo,'pp')}</span><div><label class="sec" style="margin:0">${photo?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" id="f-photo" hidden></label><button type="button" class="sec dan" id="f-nophoto" style="margin-top:8px"${photo?'':' hidden'}>Quitar foto</button></div></div>
   <label>Nombre<input name="name" id="f-rname" required value="${esc(e.name||'')}"></label>
@@ -1160,7 +1167,8 @@ function robotForm(r){
   <label>Notas<textarea name="notes" id="f-rnotes" rows="3" placeholder="Cambios, averías, ideas…">${esc(e.notes||'')}</textarea></label>`,
   fd=>{const o={name:fd.get('name').trim(),cat:fd.get('cat'),version:fd.get('version').trim(),weight:parseInt(fd.get('weight'))||'',notes:fd.get('notes').trim(),photo,team:fd.get('team').trim(),kind:fd.get('kind').trim(),mcu:fd.get('mcu').trim(),motors:fd.get('motors').trim(),battery:fd.get('battery').trim()};
     if(!o.name)return 'Pon un nombre.';
-    if(r){Object.assign(r,o);if(!isAdmin()&&r.status==='rejected'){r.status='pending';r.reason=''}}
+    if(r){if(!isAdmin()&&(r.status||'published')==='published'){const ch={};for(const k of Object.keys(o))if(String(o[k]??'')!==String(r[k]??''))ch[k]=o[k];if(Object.keys(ch).length){r.pending=ch;setTimeout(()=>toast('Cambios enviados. Se verán cuando el administrador los revise.'),60)}else delete r.pending}
+      else{Object.assign(r,o);delete r.pending;if(!isAdmin()&&r.status==='rejected'){r.status='pending';r.reason=''}}}
     else{o.id=uid();if(!isAdmin()){o.status='pending';o.owner=myId();setTimeout(()=>toast('Robot enviado. Saldrá publicado cuando el administrador lo revise.'),60)}S.robots.push(o);ui.view={k:'robot',id:o.id}}});
   const prev=()=>{$('f-prev').innerHTML=photoHTML(photo,'pp');$('f-nophoto').hidden=!photo;$('f-photo').parentElement.firstChild.textContent=photo?'Cambiar foto':'Añadir foto'};
   $('f-photo').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{photo=await shrink(f);prev()}catch(err){$('ferr').textContent='No se pudo leer esa imagen. Prueba con una JPG o PNG.';$('ferr').hidden=false}ev.target.value=''};
@@ -1217,6 +1225,8 @@ document.addEventListener('click',async e=>{
     case 'priv-all':setPriv('all');pvClose();break;
     case 'priv-min':setPriv('min');pvClose();break;
     case 'priv-accept':if(sb&&me)sb.rpc('accept_privacy',{ver:PRIV_VER}).then(({error})=>{if(error)toast('No se pudo guardar: '+error.message);else{me.priv=PRIV_VER;pvClose();toast('Gracias')}});break;
+    case 'approve-changes':{const r=robot(d.id);if(r&&r.pending){Object.assign(r,r.pending);delete r.pending;save();render();toast('Cambios aprobados')}break}
+    case 'reject-changes':{const r=robot(d.id);if(r&&r.pending&&arm(t,'¿Descartar?')){delete r.pending;save();render();toast('Cambios descartados')}break}
     case 'approve-robot':{const r=robot(d.id);if(r){r.status='published';r.reason='';save();render();toast('Robot publicado')}break}
     case 'reject-robot':{const r=robot(d.id);if(r)openSheet('Rechazar robot',`<p class="meta">${esc(r.name)}${r.ownerEmail?' · '+esc(r.ownerEmail):''}</p><label>Motivo (lo verá el equipo)<textarea name="reason" id="f-rreason" rows="3" placeholder="Foto poco clara, datos incompletos…"></textarea></label>`,fd=>{r.status='rejected';r.reason=String(fd.get('reason')||'').trim()},'Rechazar');break}
     case 'cloud-demo':if(S.comps.some(c=>c.id==='rl26')){toast('Los datos de ejemplo ya están cargados');break}if(arm(t,'Toca otra vez para subirlos')){const keep=S;S=sample();upgrade();const demo=S;S=keep;delete demo.subs;mergeIn(demo);save();render();toast('Subiendo datos de ejemplo…')}break;
