@@ -297,6 +297,11 @@ details.info{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}
 .pvh{margin:2px 0 8px;font-size:26px}
 .pvbox h3{margin:14px 0 4px;font-size:17px}.pvbox p,.pvbox li{font-size:15px;line-height:1.5}.pvbox ul{padding-left:20px;margin:4px 0}
 .blank{background:#fff3cd;color:#5c4400;border-radius:4px;padding:0 4px;font-weight:600}
+.imprs{display:grid;gap:8px;margin-top:8px}
+.impr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;background:var(--card);border-left:5px solid var(--c);border-radius:12px;padding:8px 10px}
+.impr b{display:block}.impr span{font-size:13px;color:var(--mut)}
+.impr select{width:100%;min-height:44px;font-size:15px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px}
+.okm{font-style:normal;font-weight:700;color:var(--blue);font-size:14px}
 .srch{position:relative;margin-top:16px}
 .srch svg{position:absolute;left:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
 .srch input{width:100%;min-height:50px;padding:0 48px 0 44px;font-size:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
@@ -515,7 +520,8 @@ main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 <script>
 {
 const K='arena-v1';
-const CAT={vel:{n:'Velocista',c:'#1f5fd1'},sumo:{n:'Minisumo',c:'#d62828'},bb:{n:'Battlebot 500 g',c:'#c77700'}};
+const CAT={vel:{n:'Velocista',s:'Velocistas',c:'#1f5fd1',t:'time'},rast:{n:'Rastreador',s:'Rastreadores',c:'#0e9488',t:'time'},lab:{n:'Laberinto / Micromouse',s:'Laberinto',c:'#7b4dd6',t:'time'},sumo:{n:'Minisumo',s:'Minisumo',c:'#d62828',t:'sumo'},bb150:{n:'Battlebot 150 g',s:'Battlebots 150 g',c:'#b5179e',t:'bb'},bb:{n:'Battlebot 500 g',s:'Battlebots 500 g',c:'#c77700',t:'bb'},bbp:{n:'Battlebot 500 g plástico',s:'500 g plástico',c:'#e8590c',t:'bb'},bb15:{n:'Battlebot 1,5 kg',s:'Battlebots 1,5 kg',c:'#7a4a22',t:'bb'}};
+const CT=k=>CAT[k]?.t||'time';
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $=i=>document.getElementById(i);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -565,7 +571,7 @@ const CFG=Object.assign({url:'',key:''},window.ARENA_CONFIG?.supabase);
 const PRIV=Object.assign({responsable:'',contacto:''},window.ARENA_CONFIG?.privacidad);
 const PRIV_VER='1 · 22 dic 2026';
 const CLOUD=!!(CFG.url&&CFG.key);
-const APP_VER='22 dic 2026 · 13:35';
+const APP_VER='30 dic 2026 · 23:50';
 const SB_BASE=(()=>{let b=String(CFG.url).trim();try{b=new URL(b).origin}catch(e){}return b})();
 let sb=null,me=null,syncing=Promise.resolve(),LAST=null,CLOUD_READY=false;
 let S=null;
@@ -869,9 +875,9 @@ function catBody(id,k){
   const mm=new Map(),singles=[];
   rs.forEach(x=>{if(x.matchId){if(!mm.has(x.matchId))mm.set(x.matchId,[]);mm.get(x.matchId).push(x)}else singles.push(x)});
   const ms=[...mm.entries()].map(([mid,a])=>{const w=a.find(x=>x.outcome==='V')||a[0],l=a.find(x=>x!==w);return{mid,phase:w.phase||'',w,l}});
-  const sideVal=(m,x)=>{if(!x)return '';if(k==='vel')return Number.isFinite(x.time)?num(x.time)+' s':'';const sc=/^(\d+)-(\d+)$/.exec(m.w.score||'');if(sc)return x===m.w?sc[1]:sc[2];return ''};
+  const sideVal=(m,x)=>{if(!x)return '';if(CT(k)==='time')return Number.isFinite(x.time)?num(x.time)+' s':'';const sc=/^(\d+)-(\d+)$/.exec(m.w.score||'');if(sc)return x===m.w?sc[1]:sc[2];return ''};
   const box=(m,champ)=>{const row=(x,win)=>`<span class="bt${win?' bw':''}">${win?'<i class="ck" aria-hidden="true"></i>':''}<span class="bn">${x?nm(x):esc(m.w.rival||'—')}</span><b>${esc(sideVal(m,x))}</b></span>`;
-    return `<span class="bm${champ?' champ':''}">${row(m.w,1)}${row(m.l,0)}${k==='bb'&&m.w.method?`<span class="bx">${esc(m.w.method)}</span>`:''}</span>`};
+    return `<span class="bm${champ?' champ':''}">${row(m.w,1)}${row(m.l,0)}${CT(k)==='bb'&&m.w.method?`<span class="bx">${esc(m.w.method)}</span>`:''}</span>`};
   const RN=['Dieciseisavos de final','Octavos de final','Cuartos de final','Semifinal','Final'],SHORT={'Dieciseisavos de final':'Dieciseisavos','Octavos de final':'Octavos','Cuartos de final':'Cuartos','Semifinal':'Semifinales','Final':'Final'};
   const rounds=RN.filter(r=>ms.some(m=>m.phase===r));
   const used=new Set();
@@ -880,7 +886,7 @@ function catBody(id,k){
     for(let i=rounds.length-2;i>=0;i--){const pool=ms.filter(m=>m.phase===rounds[i]),o=[];
       for(const m of ord[rounds[i+1]])for(const x of[m.w,m.l]){const f=x&&pool.find(p=>p.w.robotId===x.robotId&&!o.includes(p));if(f)o.push(f)}
       pool.forEach(p=>{if(!o.includes(p))o.push(p)});ord[rounds[i]]=o}
-    const n0=ord[rounds[0]].length,H=Math.max(1,n0)*(k==='bb'?108:86);
+    const n0=ord[rounds[0]].length,H=Math.max(1,n0)*(CT(k)==='bb'?108:86);
     body+=`<h2>Fase final</h2><div class="bkw"><div class="bk" style="--h:${H}px;grid-template-columns:repeat(${rounds.length},minmax(152px,1fr))">${rounds.map((r,ci)=>{const list=ord[r];list.forEach(m=>used.add(m.mid));
       const champ=r==='Final';let inner='';
       if(ci<rounds.length-1){for(let i=0;i<list.length;i+=2)inner+=`<div class="pr${list[i+1]?'':' one'}">${[list[i],list[i+1]].filter(Boolean).map(m=>`<div class="slot">${box(m)}</div>`).join('')}</div>`}
@@ -893,13 +899,13 @@ function catBody(id,k){
   const groups=[...new Set(ms.filter(m=>/^Grupo /.test(m.phase)).map(m=>m.phase))].sort();
   const koIds=new Set(ms.filter(m=>rounds.includes(m.phase)).flatMap(m=>[m.w.robotId,m.l?.robotId]));
   if(groups.length){
-    body+=`<h2>Fase de grupos</h2><p class="meta">1 punto por combate ganado.${koIds.size?' En negrita, los que pasan a la fase final.':''}</p>`;
+    body+=`<h2>Fase de grupos</h2><p class="meta">1 punto por combate ganado; los empates no suman.${koIds.size?' En negrita, los que pasan a la fase final.':''}</p>`;
     for(const g of groups){
       const gm=ms.filter(m=>m.phase===g),t={};gm.forEach(m=>used.add(m.mid));
-      gm.forEach(m=>{[m.w,m.l].forEach(x=>{if(x)t[x.robotId]??={x,V:0,D:0}});t[m.w.robotId].V++;if(m.l)t[m.l.robotId].D++});
+      gm.forEach(m=>{[m.w,m.l].forEach(x=>{if(x)t[x.robotId]??={x,V:0,D:0,E:0}});if(m.w.outcome==='E'){t[m.w.robotId].E++;if(m.l)t[m.l.robotId].E++}else{t[m.w.robotId].V++;if(m.l)t[m.l.robotId].D++}});
       const tb=ms.filter(m=>m.phase.toLowerCase()==='desempate '+g.toLowerCase());tb.forEach(m=>used.add(m.mid));
       const rows=Object.values(t).sort((a,b)=>b.V-a.V||(koIds.has(b.x.robotId)-koIds.has(a.x.robotId))||a.D-b.D);
-      body+=`<div class="gcard"><h3>${esc(g)}</h3><table class="st gt"><thead><tr><th>#</th><th>Robot</th><th>PJ</th><th>V</th><th>D</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>{const q=koIds.has(r.x.robotId);return `<tr${q?' class="q"':''}><td>${i+1}</td><td>${nm(r.x)}${q?'<span class="pasa">pasa</span>':''}</td><td>${r.V+r.D}</td><td>${r.V}</td><td>${r.D}</td><td><b class="pts">${r.V}</b></td></tr>`}).join('')}</tbody></table>
+      body+=`<div class="gcard"><h3>${esc(g)}</h3><table class="st gt"><thead><tr><th>#</th><th>Robot</th><th>PJ</th><th>V</th><th>D</th><th>Pts</th></tr></thead><tbody>${rows.map((r,i)=>{const q=koIds.has(r.x.robotId);return `<tr${q?' class="q"':''}><td>${i+1}</td><td>${nm(r.x)}${q?'<span class="pasa">pasa</span>':''}</td><td>${r.V+r.D+r.E}</td><td>${r.V}</td><td>${r.D}</td><td><b class="pts">${r.V}</b></td></tr>`}).join('')}</tbody></table>
       ${tb.map(m=>`<p class="tbk">Desempate: <b>${nm(m.w)}</b> ${esc(m.w.score||'')} ${m.l?nm(m.l):''}</p>`).join('')}
       <details><summary>Ver los ${gm.length} combates del ${esc(g)}</summary>${gm.map(m=>`<div class="gl">${box(m)}</div>`).join('')}</details></div>`;
     }
@@ -913,7 +919,7 @@ function catBody(id,k){
 function catSummary(id,k){
   const rs=S.results.filter(x=>x.compId===id&&robot(x.robotId)?.cat===k);if(!rs.length)return '';
   const nRob=new Set(rs.map(x=>x.robotId)).size,nM=new Set(rs.map(x=>x.matchId||x.id)).size,pod=podiumOf(rs);
-  return `<button class="pcard" data-cat="${k}" data-cid="${esc(id)}" style="--c:${CAT[k].c}"><span class="pch"><b>${CAT[k].n}</b><span>${nRob} robots · ${nM} ${k==='vel'?'carreras':'combates'}</span></span>${pod.length?podiumHTML(pod,k):'<span class="meta">Sin podio registrado</span>'}<span class="more">Ver todos los resultados ›</span></button>`;
+  return `<button class="pcard" data-cat="${k}" data-cid="${esc(id)}" style="--c:${CAT[k].c}"><span class="pch"><b>${CAT[k].n}</b><span>${nRob} robots · ${nM} ${CT(k)==='time'?'carreras':'combates'}</span></span>${pod.length?podiumHTML(pod,k):'<span class="meta">Sin podio registrado</span>'}<span class="more">Ver todos los resultados ›</span></button>`;
 }
 function compHTML(id){
   const c=comp(id);if(!c){ui.view=null;return tabHTML()}
@@ -924,7 +930,7 @@ function compHTML(id){
   ${sums?`<h2>Podios</h2><div class="pgrid">${sums}</div>`:''}
   ${sums?`<details class="info"${sums?'':' open'}><summary>Información del torneo</summary>${info}${posterSrc(c.poster)&&past?`<img class="poster" src="${posterSrc(c.poster)}" alt="Cartel de ${esc(c.name)}">`:''}</details>`:info}</div>
   ${sums?'':'<h2>Resultados</h2><p class="empty">Aún no hay resultados. Pulsa + para añadirlos.</p>'}
-  ${isAdmin()?`<div class="acts"><button class="sec" data-act="edit-comp" data-id="${esc(id)}">Editar</button><button class="sec dan" data-act="del-comp" data-id="${esc(id)}">Eliminar</button></div>`:''}`;
+  ${isAdmin()?`<div class="acts"><button class="sec" data-act="imp-open" data-id="${esc(id)}">Importar resultados</button><button class="sec" data-act="edit-comp" data-id="${esc(id)}">Editar</button><button class="sec dan" data-act="del-comp" data-id="${esc(id)}">Eliminar</button></div>`:''}`;
 }
 function catHTML(id,k){
   const c=comp(id);if(!c||!CAT[k]){ui.view=null;return tabHTML()}
@@ -940,15 +946,117 @@ function resHTML(){
   let h=cs.length?'<p class="meta" style="margin-top:16px">Toca un torneo para ver los podios de cada competición.</p>':'<p class="empty" style="margin-top:16px">Todavía no hay resultados. Pulsa + para registrar el primero.</p>';
   h+=cs.map(c=>{const rs=S.results.filter(x=>x.compId===c.id),champs=Object.keys(CAT).map(k=>{const p=podiumOf(rs.filter(x=>robot(x.robotId)?.cat===k)).find(x=>x.pos===1);return p?`<span class="cw" style="--c:${CAT[k].c}"><i>${CAT[k].n}</i>${esc(robot(p.robotId)?.name||'')}</span>`:''}).join('');
     return `<button class="tcard" data-comp="${esc(c.id)}">${logoHTML(c)}<span class="tb"><b>${esc(c.name)}</b><span class="meta">${dateRange(c)} · ${esc(c.place||'')}</span>${champs?`<span class="cws">${champs}</span>`:`<span class="meta">${rs.length} resultados</span>`}</span><span class="ch" aria-hidden="true">›</span></button>`}).join('');
-  if(!CLOUD)h+=`<h2>Datos</h2><p class="meta">Copia los datos para pasarlos a otro móvil o guardarlos como copia de seguridad.</p><div class="acts" style="margin-top:10px"><button class="sec" data-act="copy">Copiar datos</button><button class="sec" data-act="import">Importar</button><button class="sec dan" data-act="reset">Restaurar ejemplo</button></div>`;
-  else if(isAdmin())h+=`<h2>Datos</h2><p class="meta">Herramientas de administrador. Los datos de ejemplo son inventados: úsalos solo para probar.</p><div class="acts" style="margin-top:10px"><button class="sec" data-act="cloud-import">Importar del prototipo</button><button class="sec" data-act="cloud-demo">Subir datos de ejemplo</button></div>`;
+  if(!CLOUD)h+=`<h2>Datos</h2><p class="meta">Copia los datos para pasarlos a otro móvil o guardarlos como copia de seguridad.</p><div class="acts" style="margin-top:10px">${isAdmin()?'<button class="pri sm" data-act="imp-open">Importar resultados (Excel)</button>':''}<button class="sec" data-act="copy">Copiar datos</button><button class="sec" data-act="import">Importar</button><button class="sec dan" data-act="reset">Restaurar ejemplo</button></div>`;
+  else if(isAdmin())h+=`<h2>Datos</h2><p class="meta">Herramientas de administrador. Los datos de ejemplo son inventados: úsalos solo para probar.</p><div class="acts" style="margin-top:10px"><button class="pri sm" data-act="imp-open">Importar resultados (Excel)</button><button class="sec" data-act="cloud-import">Importar del prototipo</button><button class="sec" data-act="cloud-demo">Subir datos de ejemplo</button></div>`;
   return h;
 }
+
+/* ---------- Importar resultados desde Excel ---------- */
+async function readXlsx(file){
+  const buf=new Uint8Array(await file.arrayBuffer()),dv=new DataView(buf.buffer),td=new TextDecoder();
+  let e=buf.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('El archivo no es un Excel (.xlsx). Si lo tienes en Google Sheets, descárgalo como .xlsx.');
+  const n=dv.getUint16(e+10,true),files={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);files[td.decode(buf.subarray(p+46,p+46+nl))]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),o:dv.getUint32(p+42,true)};p+=46+nl+xl+cl}
+  const get=async name=>{const f=files[name.replace(/^\//,'')];if(!f)return null;const s=f.o+30+dv.getUint16(f.o+26,true)+dv.getUint16(f.o+28,true),d=buf.subarray(s,s+f.cs);if(f.m===0)return td.decode(d);return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml'),tags=(n,t)=>[...n.getElementsByTagName(t)];
+  const ss=[],sx=await get('xl/sharedStrings.xml');if(sx)tags(X(sx),'si').forEach(si=>ss.push(tags(si,'t').filter(t=>t.parentNode.nodeName!=='rPh').map(t=>t.textContent).join('')));
+  const rels={},rx=await get('xl/_rels/workbook.xml.rels');if(rx)tags(X(rx),'Relationship').forEach(r=>rels[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const out={},wx=X(await get('xl/workbook.xml'));
+  for(const sh of tags(wx,'sheet')){
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');let tg=rels[rid]||'';tg=tg.startsWith('/')?tg.slice(1):'xl/'+tg;
+    const sxml=await get(tg);if(!sxml)continue;const rows=[];
+    for(const c of tags(X(sxml),'c')){const ref=c.getAttribute('r')||'',m=/^([A-Z]+)(\d+)$/.exec(ref);if(!m)continue;let col=0;for(const ch of m[1])col=col*26+ch.charCodeAt(0)-64;
+      const t=c.getAttribute('t'),v=tags(c,'v')[0]?.textContent;let val=null;
+      if(t==='s')val=ss[+v]??'';else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');else if(t==='str'||t==='e')val=v??'';else if(t==='b')val=v==='1';else if(v!=null&&v!=='')val=+v;
+      if(val===null||val==='')continue;(rows[+m[2]-1]??=[])[col-1]=val}
+    out[sh.getAttribute('name')]=rows}
+  return out;
+}
+const nrm=t=>norm(String(t??'')).replace(/[^a-z0-9]+/g,' ').trim();
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let prev=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
+function catOf(t){const x=nrm(t).replace(/s$/,'');if(!x)return null;for(const[k,v]of Object.entries(CAT))if([v.n,v.s,k].some(y=>nrm(y).replace(/s$/,'')===x))return k;for(const[k,v]of Object.entries(CAT))if(nrm(v.n).replace(/s$/,'').startsWith(x)||x.startsWith(nrm(v.n).replace(/s$/,'')))return k;return null}
+function numTime(v){if(typeof v==='number')return v;const s=String(v??'').trim().replace(',','.');if(!s)return null;const m=/^(\d+):(\d+(?:\.\d+)?)$/.exec(s);if(m)return +m[1]*60+ +m[2];const f=parseFloat(s);return Number.isFinite(f)?f:null}
+function xlDate(v){if(typeof v==='number'){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}const s=String(v??'').trim();let m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s);if(m)return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`;m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?m[0]:''}
+function tableRows(rows,errs,sheet){
+  if(!rows)return[];const hi=rows.findIndex(r=>r&&nrm(r[0])==='categoria');if(hi<0)return[];
+  const H=(rows[hi]||[]).map(h=>nrm(h)),col=(...ks)=>H.findIndex(h=>ks.some(k=>h===k||h.startsWith(k+' ')));
+  const C={cat:col('categoria'),fase:col('fase'),ra:col('robot a'),ea:col('equipo a'),rb:col('robot b'),eb:col('equipo b'),gan:col('ganador'),aa:col('asaltos a'),ab:col('asaltos b'),ta:col('tiempo a'),tb:col('tiempo b'),forma:col('forma de victoria','forma'),notas:col('notas'),robot:col('robot'),equipo:col('equipo'),tiempo:col('tiempo'),puesto:col('puesto')};
+  const out=[];for(let i=hi+1;i<rows.length;i++){const r=rows[i];if(!r||!r.some(v=>v!==undefined&&v!==''))continue;const g=k=>C[k]>=0?r[C[k]]:undefined;
+    if(/ejemplo/i.test(String(g('notas')??'')))continue;const cat=catOf(g('cat'));if(!cat){errs.push(`${sheet}, fila ${i+1}: categoría «${g('cat')??''}» no reconocida.`);continue}
+    out.push({row:i+1,cat,fase:String(g('fase')??'').trim(),g})}return out}
+let IMP=null;
+async function startImport(file,compId){
+  try{const wb=await readXlsx(file),sheet=n=>{const k=Object.keys(wb).find(s=>nrm(s)===n);return k?wb[k]:null};
+    const errs=[],cs=sheet('competicion')||[],cv=lab=>{const r=cs.find(r=>r&&nrm(r[0]).startsWith(lab));return r?r[1]:''};
+    const info={name:String(cv('nombre')??'').trim(),date:xlDate(cv('fecha')),place:String(cv('lugar')??'').trim(),web:String(cv('web')??'').trim(),organizer:String(cv('organizador')??'').trim()};
+    const enf=tableRows(sheet('enfrentamientos'),errs,'Enfrentamientos'),tie=tableRows(sheet('tiempos'),errs,'Tiempos'),cla=tableRows(sheet('clasificacion'),errs,'Clasificación');
+    if(!enf.length&&!tie.length&&!cla.length)throw new Error('No he encontrado resultados. Comprueba que usas la plantilla de Arena y que las filas no llevan «EJEMPLO» en Notas.');
+    const refs=new Map(),ref=(cat,name,team)=>{name=String(name??'').trim();if(!name)return null;const k=cat+'|'+nrm(name);if(!refs.has(k))refs.set(k,{k,cat,name,team:String(team??'').trim()});else if(team&&!refs.get(k).team)refs.get(k).team=String(team).trim();return k};
+    const M=[],T=[],P=[];
+    for(const x of enf){const a=ref(x.cat,x.g('ra'),x.g('ea')),b=ref(x.cat,x.g('rb'),x.g('eb'));if(!a||!b){errs.push(`Enfrentamientos, fila ${x.row}: falta el Robot A o el Robot B.`);continue}
+      const ta=numTime(x.g('ta')),tb=numTime(x.g('tb')),aa=x.g('aa'),ab=x.g('ab');let w=nrm(x.g('gan'));
+      if(w==='empate'||w==='e')w='E';else if(w==='a'||w===nrm(x.g('ra')))w='A';else if(w==='b'||w===nrm(x.g('rb')))w='B';
+      else if(CT(x.cat)==='time'&&ta!=null&&tb!=null)w=ta<=tb?'A':'B';else if(aa!=null&&ab!=null&&+aa!==+ab)w=+aa>+ab?'A':'B';else w='';
+      if(!w){errs.push(`Enfrentamientos, fila ${x.row}: no se sabe quién ganó (rellena Ganador).`);continue}
+      M.push({cat:x.cat,fase:x.fase,a,b,w,ta,tb,aa,ab,forma:String(x.g('forma')??'').trim()})}
+    for(const x of tie){const r=ref(x.cat,x.g('robot'),x.g('equipo')),t=numTime(x.g('tiempo'));if(!r||t==null){errs.push(`Tiempos, fila ${x.row}: falta el robot o el tiempo.`);continue}T.push({cat:x.cat,fase:x.fase,r,t})}
+    for(const x of cla){const r=ref(x.cat,x.g('robot'),x.g('equipo')),p=parseInt(x.g('puesto'));if(!r||!(p>0)){errs.push(`Clasificación, fila ${x.row}: falta el robot o el puesto.`);continue}P.push({cat:x.cat,r,p})}
+    for(const rf of refs.values()){const same=S.robots.filter(r=>r.cat===rf.cat),nn=nrm(rf.name),ex=same.find(r=>nrm(r.name)===nn);
+      if(ex){rf.match=ex.id;rf.exact=true;continue}
+      const sug=same.map(r=>{const rn=nrm(r.name),d=lev(nn,rn),tm=rf.team&&r.team&&nrm(rf.team)===nrm(r.team);return{r,d,tm,ok:d<=Math.max(1,Math.floor(Math.max(nn.length,rn.length)/5))||(Math.min(nn.length,rn.length)>=4&&(rn.includes(nn)||nn.includes(rn)))}}).filter(s=>s.ok||s.tm).sort((a,b)=>(b.tm-a.tm)||(a.d-b.d)).slice(0,3);
+      rf.sug=sug.map(s=>s.r.id);rf.match=sug[0]&&(sug[0].d<=1||sug[0].tm)?sug[0].r.id:'new'}
+    const cn=nrm(info.name),score=c=>(nrm(c.name)===cn?100:0)+(info.date&&c.date===info.date?50:0)+(cn&&(nrm(c.name).includes(cn)||cn.includes(nrm(c.name)))?20:0)-lev(nrm(c.name),cn);
+    const opts=[...S.comps].sort((a,b)=>score(b)-score(a));
+    const best=compId||(opts[0]&&score(opts[0])>=50?opts[0].id:'new');
+    IMP={info,M,T,P,refs:[...refs.values()],errs,comp:best,opts:opts.map(c=>c.id),replace:true,cats:[...new Set([...M,...T,...P].map(x=>x.cat))],file:file.name};
+    go({k:'import'});
+  }catch(err){console.error(err);toast(err.message||'No se pudo leer el archivo')}
+}
+function importHTML(){
+  if(!IMP)return `<button class="back" data-act="back">‹ Volver</button><h1 class="ttl">Importar resultados</h1>`;
+  const I=IMP,cnt=k=>I.M.filter(x=>x.cat===k).length+I.T.filter(x=>x.cat===k).length;
+  const robs=I.refs.sort((a,b)=>Object.keys(CAT).indexOf(a.cat)-Object.keys(CAT).indexOf(b.cat)||(a.exact-b.exact)||a.name.localeCompare(b.name));
+  const nNew=robs.filter(r=>r.match==='new').length,nEx=robs.length-nNew;
+  return `<button class="back" data-act="imp-cancel">‹ Cancelar</button><h1 class="ttl">Importar resultados</h1><p class="meta">${esc(I.file)}</p>
+  <h2>Competición</h2><p class="meta">En el Excel: <b>${esc(I.info.name||'sin nombre')}</b>${I.info.date?' · '+fmt(I.info.date):''}${I.info.place?' · '+esc(I.info.place):''}</p>
+  <label class="cmpl">Volcar en<select id="imp-comp"><option value="new"${I.comp==='new'?' selected':''}>Crear competición nueva: ${esc(I.info.name||'sin nombre')}</option>${I.opts.map(id=>{const c=comp(id);return c?`<option value="${esc(id)}"${I.comp===id?' selected':''}>${esc(c.name)} · ${fmt(c.date)}</option>`:''}).join('')}</select></label>
+  ${I.comp==='new'&&(!I.info.name||!I.info.date)?'<p class="dl">Para crear la competición, el Excel necesita nombre y fecha en la hoja «Competición».</p>':''}
+  <h2>Qué se va a importar</h2><div class="kv">${I.cats.map(k=>`<div style="border-left:5px solid ${CAT[k].c}"><span>${CAT[k].n}</span><b>${cnt(k)} ${CT(k)==='time'?(cnt(k)===1?'carrera o tiempo':'carreras y tiempos'):(cnt(k)===1?'combate':'combates')}</b><em>${(q=>q===1?'1 puesto':q+' puestos')(I.P.filter(x=>x.cat===k).length)} de clasificación</em></div>`).join('')}</div>
+  ${I.comp!=='new'?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="imp-rep"${I.replace?' checked':''}>Sustituir los resultados que ya tenga esta competición en estas categorías</label>`:''}
+  <h2>Robots <small>· ${nEx} reconocidos, ${nNew} nuevos</small></h2><p class="meta">Revisa los parecidos: elige el robot de la app que corresponde o «Crear robot nuevo». Si el Excel trae un equipo y la ficha no lo tiene, se completa.</p>
+  <div class="imprs">${robs.map(r=>`<div class="impr" style="--c:${CAT[r.cat].c}"><div><b>${esc(r.name)}</b><span>${CAT[r.cat].n}${r.team?' · '+esc(r.team):''}</span></div>${r.exact?'<em class="okm">Ya está en la app</em>':`<select data-imp="${esc(r.k)}" aria-label="Robot para ${esc(r.name)}"><option value="new"${r.match==='new'?' selected':''}>Crear robot nuevo</option>${(r.sug||[]).map(id=>{const x=robot(id);return x?`<option value="${esc(id)}"${r.match===id?' selected':''}>Es «${esc(x.name)}»${x.team?' ('+esc(x.team)+')':''}</option>`:''}).join('')}</select>`}</div>`).join('')}</div>
+  ${I.errs.length?`<h2>Filas que no se importarán <small>· ${I.errs.length}</small></h2><ul class="diff">${I.errs.slice(0,40).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
+  <div class="acts" style="margin-top:22px"><button class="pri sm" data-act="imp-go">Importar</button><button class="sec" data-act="imp-cancel">Cancelar</button></div>`;
+}
+function runImport(){
+  const I=IMP;if(!I)return;let c;
+  if(I.comp==='new'){if(!I.info.name||!I.info.date){toast('Falta el nombre o la fecha de la competición en el Excel');return}
+    c={id:uid(),name:I.info.name,date:I.info.date,end:'',deadline:'',place:I.info.place,cats:I.cats,times:{},extras:'',web:okUrl(/^https?:/i.test(I.info.web)?I.info.web:I.info.web?'https://'+I.info.web:'')||'',poster:'',logo:'',organizer:I.info.organizer,notes:''};S.comps.push(c)}
+  else{c=comp(I.comp);if(!c)return;c.cats=[...new Set([...(c.cats||[]),...I.cats])];if(!c.place&&I.info.place)c.place=I.info.place;if(!c.web&&okUrl(I.info.web))c.web=okUrl(I.info.web);if(!c.organizer&&I.info.organizer)c.organizer=I.info.organizer}
+  const id={};let created=0,filled=0;
+  for(const r of I.refs){if(r.match&&r.match!=='new'&&robot(r.match)){const x=robot(r.match);id[r.k]=x.id;if(r.team&&!x.team){x.team=r.team;filled++}}
+    else{const x={id:uid(),name:r.name,cat:r.cat,version:'',weight:'',notes:'',team:r.team,status:'published'};S.robots.push(x);id[r.k]=x.id;created++}}
+  if(I.comp!=='new'&&I.replace){const rid=new Set(S.robots.filter(r=>I.cats.includes(r.cat)).map(r=>r.id));S.results=S.results.filter(x=>!(x.compId===c.id&&rid.has(x.robotId)))}
+  const nameOf=k=>robot(id[k])?.name||'';let n=0;
+  for(const m of I.M){const mid=uid(),oa=m.w==='E'?'E':m.w==='A'?'V':'D',ob=m.w==='E'?'E':m.w==='A'?'D':'V',base={compId:c.id,matchId:mid,...(m.fase?{phase:m.fase}:{})};
+    const side=(me,rv,o,t,s1,s2)=>{const x={id:uid(),...base,robotId:id[me],rival:nameOf(rv),outcome:o};if(t!=null)x.time=t;if(CT(m.cat)==='sumo'&&s1!=null&&s2!=null)x.score=`${s1}-${s2}`;if(CT(m.cat)==='bb'&&m.forma)x.method=m.forma;return x};
+    S.results.push(side(m.a,m.b,oa,m.ta,m.aa,m.ab),side(m.b,m.a,ob,m.tb,m.ab,m.aa));n++}
+  for(const t of I.T){S.results.push({id:uid(),compId:c.id,robotId:id[t.r],time:t.t,...(t.fase?{phase:t.fase}:{})});n++}
+  const ORD=['Final','Tercer puesto','Semifinal','Cuartos de final','Octavos de final','Dieciseisavos de final'];
+  for(const p of I.P){const rid=id[p.r],mine=S.results.filter(x=>x.compId===c.id&&x.robotId===rid);mine.forEach(x=>delete x.pos);
+    const best=mine.sort((a,b)=>{const ia=ORD.indexOf(a.phase),ib=ORD.indexOf(b.phase);return(ia<0?99:ia)-(ib<0?99:ib)})[0];
+    if(best)best.pos=p.p;else S.results.push({id:uid(),compId:c.id,robotId:rid,pos:p.p})}
+  IMP=null;save();ui.view={k:'comp',id:c.id};render();scrollTo(0,0);
+  toast(`Importado: ${n} ${n===1?'resultado':'resultados'}${created?`, ${created} ${created===1?'robot nuevo':'robots nuevos'}`:''}${filled?`, ${filled} ${filled===1?'ficha completada':'fichas completadas'}`:''}.`);
+}
+function importPicker(compId){openSheet('Importar resultados',`<p class="meta">Sube la plantilla de Arena rellena (.xlsx). Antes de guardar nada verás qué competición y qué robots ha reconocido la app.</p><label class="sec" style="display:inline-grid;place-items:center;margin-top:12px;cursor:pointer">Elegir archivo Excel<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" id="imp-file" hidden></label><p class="meta" style="margin-top:14px">¿No tienes la plantilla? <a class="lnk" href="plantilla-resultados-arena.xlsx" download>Descárgala aquí</a>.</p>`,()=>{},'Cerrar');
+  $('imp-file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;closeSheet();startImport(f,compId)}}
 
 /* ---------- Robots ---------- */
 function stats(r){
   const rs=S.results.filter(x=>x.robotId===r.id),ids=[...new Set(rs.map(x=>x.compId))],cs=ids.map(comp).filter(Boolean).sort(by);
-  if(r.cat==='vel'){
+  if(CT(r.cat)==='time'){
     const ts=rs.map(x=>x.time).filter(Number.isFinite);
     const per=cs.map(c=>{const t=rs.filter(x=>x.compId===c.id),tt=t.map(x=>x.time).filter(Number.isFinite),ps=t.map(x=>x.pos).filter(Boolean);return{c,best:tt.length?Math.min(...tt):null,pos:ps.length?Math.min(...ps):null}});
     const pos=per.map(p=>p.pos).filter(Boolean);
@@ -961,7 +1069,7 @@ function stats(r){
 function robotsHTML(){
   if(!S.robots.length)return '<p class="empty" style="margin-top:16px">Aún no hay robots. Pulsa + para añadir el primero.</p>';
   const ord=Object.keys(CAT),f=ui.filter||'all',list=S.robots.filter(r=>f==='all'||r.cat===f);
-  return `<div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="rsearch" value="${esc(ui.q||'')}" placeholder="Buscar robot, equipo o arma…" autocomplete="off" enterkeyhint="search" aria-label="Buscar robot"><button class="clr" data-act="clr-q" aria-label="Borrar búsqueda"${ui.q?'':' hidden'}>✕</button></div><div class="chips">${[['all','Todos'],['vel','Velocistas'],['sumo','Minisumo'],['bb','Battlebots']].map(([k,n])=>`<button class="chip" data-filter="${k}" aria-pressed="${f===k}">${n} <small>${k==='all'?S.robots.length:S.robots.filter(r=>r.cat===k).length}</small></button>`).join('')}</div><div class="rgrid">${list.sort((a,b)=>ord.indexOf(a.cat)-ord.indexOf(b.cat)||((elo().R[b.id]??0)-(elo().R[a.id]??0))||a.name.localeCompare(b.name)).map(r=>{const s=stats(r),k=CAT[r.cat]||CAT.vel;
+  return `<div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="rsearch" value="${esc(ui.q||'')}" placeholder="Buscar robot, equipo o arma…" autocomplete="off" enterkeyhint="search" aria-label="Buscar robot"><button class="clr" data-act="clr-q" aria-label="Borrar búsqueda"${ui.q?'':' hidden'}>✕</button></div><div class="chips">${[['all','Todos'],...Object.entries(CAT).filter(([k])=>S.robots.some(r=>r.cat===k)).map(([k,v])=>[k,v.s])].map(([k,n])=>`<button class="chip" data-filter="${k}" aria-pressed="${f===k}">${n} <small>${k==='all'?S.robots.length:S.robots.filter(r=>r.cat===k).length}</small></button>`).join('')}</div><div class="rgrid">${list.sort((a,b)=>ord.indexOf(a.cat)-ord.indexOf(b.cat)||((elo().R[b.id]??0)-(elo().R[a.id]??0))||a.name.localeCompare(b.name)).map(r=>{const s=stats(r),k=CAT[r.cat]||CAT.vel;
     const kpi=s.vel?(s.best!=null?num(s.best)+' s':'—'):s.tot?s.pct+' %':s.bestPos?s.bestPos+'º':'—';
     const sub=s.vel?(s.best!=null?`mejor tiempo · ${s.podios} podios`:'sin tiempos'):s.tot?`victorias · ${s.V}-${s.D}-${s.E}`:s.bestPos?'mejor puesto':'sin resultados';
     const rk=rankOf(r);
@@ -1002,14 +1110,14 @@ function deep(r){
   const meth={V:{},D:{}};oc.forEach(x=>{if(x.method)meth[x.outcome][x.method]=(meth[x.outcome][x.method]||0)+1});
   let aw=0,al=0,clean=0,sc=0;oc.forEach(x=>{const m=/^(\d+)-(\d+)$/.exec(x.score||'');if(m){aw+=+m[1];al+=+m[2];sc++;if(x.outcome==='V'&&+m[2]===0)clean++}});
   const ts=ord.map(x=>x.time).filter(Number.isFinite),mean=ts.length?ts.reduce((a,b)=>a+b,0)/ts.length:0,sd=ts.length>1?Math.sqrt(ts.reduce((a,b)=>a+(b-mean)**2,0)/(ts.length-1)):null;
-  const gaps=cs.map(c=>{const mine=ord.filter(x=>x.compId===c.id&&Number.isFinite(x.time)).map(x=>x.time),all=S.results.filter(x=>x.compId===c.id&&Number.isFinite(x.time)&&robot(x.robotId)?.cat==='vel').map(x=>x.time);return mine.length?Math.min(...mine)-Math.min(...all):null}).filter(v=>v!=null);
+  const gaps=cs.map(c=>{const mine=ord.filter(x=>x.compId===c.id&&Number.isFinite(x.time)).map(x=>x.time),all=S.results.filter(x=>x.compId===c.id&&Number.isFinite(x.time)&&robot(x.robotId)?.cat===r.cat).map(x=>x.time);return mine.length?Math.min(...mine)-Math.min(...all):null}).filter(v=>v!=null);
   const gap=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null,fastest=gaps.filter(v=>v<0.005).length;
   return{traj,med,cur,curO,bestW,rivals,pg:pc(grp),pk:pc(ko),ng:grp.length,nk:ko.length,meth,aw,al,clean,sc,sd,gap,fastest,ng2:gaps.length,duel:pc(oc),nd:oc.length};
 }
 const bar=(v,max,cls='bv')=>`<span class="hb"><i class="${cls}" style="width:${max?Math.max(2,v/max*100):0}%"></i></span>`;
 function donut(V,D,E){const t=V+D+E||1,C=2*Math.PI*42;let off=0;const seg=(n,col)=>{const len=n/t*C,s=`<circle cx="60" cy="60" r="42" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return n?s:''};
   return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="${V} victorias, ${D} derrotas, ${E} empates"><circle cx="60" cy="60" r="42" fill="none" stroke="var(--card)" stroke-width="16"/>${seg(V,'var(--blue)')}${seg(D,'var(--red)')}${seg(E,'#8a9099')}<text x="60" y="58" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">${Math.round(V/t*100)}%</text><text x="60" y="76" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">victorias</text></svg>`}
-const KIND={vel:'Sensores',sumo:'Estilo',bb:'Tipo de arma'};
+const KIND=new Proxy({},{get:(o,k)=>({time:'Sensores',sumo:'Estilo',bb:'Tipo de arma'})[CT(k)]});
 const FLD={name:'Nombre',cat:'Categoría',version:'Versión',weight:'Peso (g)',notes:'Notas',team:'Equipo',kind:'Tipo',mcu:'Microcontrolador',motors:'Motores',battery:'Batería',photo:'Foto'};
 function diffHTML(r){const p=r.pending||{};return `<ul class="diff">${Object.keys(p).filter(k=>FLD[k]).map(k=>{const v=x=>k==='cat'?(CAT[x]?.n||x):k==='photo'?(x?'nueva foto':'sin foto'):(x===''||x==null?'—':x);return `<li><b>${FLD[k]}:</b> <s>${esc(v(r[k]))}</s> → ${k==='photo'&&posterSrc(p.photo)?`<img class="dimg" src="${posterSrc(p.photo)}" alt="">`:esc(v(p[k]))}</li>`}).join('')}</ul>`}
 function robotHTML(id){
@@ -1043,7 +1151,7 @@ function robotHTML(id){
       <div><span>Fase de grupos</span>${bar(d.pg||0,100)}<b>${d.pg!=null?d.pg+' %':'—'}</b><em>${d.ng} combates</em></div>
       <div><span>Eliminatorias</span>${bar(d.pk||0,100)}<b>${d.pk!=null?d.pk+' %':'—'}</b><em>${d.nk} combates</em></div>
       ${r.cat==='sumo'&&d.sc?`<div><span>Asaltos</span>${bar(d.aw,d.aw+d.al)}<b>${d.aw}-${d.al}</b><em>${d.clean} victorias sin ceder asalto</em></div>`:''}</div></div>`;
-    if(r.cat==='bb'){const ms=['KO','Decisión','Trampilla','Rendición','Abandono'],mx=Math.max(1,...ms.map(m=>Math.max(d.meth.V[m]||0,d.meth.D[m]||0)));
+    if(CT(r.cat)==='bb'){const ms=['KO','Decisión','Trampilla','Rendición','Abandono'],mx=Math.max(1,...ms.map(m=>Math.max(d.meth.V[m]||0,d.meth.D[m]||0)));
       h+=`<h2>Cómo gana y cómo pierde</h2><div class="mt2"><div class="mh2"><span></span><span>Gana</span><span>Pierde</span></div>${ms.filter(m=>d.meth.V[m]||d.meth.D[m]).map(m=>`<div class="mr"><span>${m}</span><div>${bar(d.meth.V[m]||0,mx)}<b>${d.meth.V[m]||0}</b></div><div>${bar(d.meth.D[m]||0,mx,'bd')}<b>${d.meth.D[m]||0}</b></div></div>`).join('')}</div>`}
     if(s.per.some(p=>p.V+p.D+p.E)){s.per=s.per.filter(p=>p.V+p.D+p.E);h+=`<h2>Combates por competición</h2><div class="leg"><span><i class="bv"></i>Victoria</span><span><i class="bd"></i>Derrota</span><span><i class="be"></i>Empate</span></div><div class="bars">${s.per.map(p=>{const n=p.V+p.D+p.E||1;return `<div class="br"><span>${esc(shortD(p.c.date))}</span><div class="bar"><i class="bv" style="width:${p.V/n*100}%"></i><i class="bd" style="width:${p.D/n*100}%"></i><i class="be" style="width:${p.E/n*100}%"></i></div><em>${p.V}-${p.D}-${p.E}</em></div>`}).join('')}</div>`}
   }
@@ -1057,7 +1165,7 @@ function robotHTML(id){
     const o=robot(ui.cmp?.[r.id])||null;
     h+=`<h2>Comparar</h2><label class="cmpl">Comparar ${esc(r.name)} con<select id="cmp-sel" data-for="${esc(r.id)}"><option value="">Elige un robot…</option>${others.map(x=>`<option value="${esc(x.id)}"${o&&o.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`;
     if(o){const a=s,b=stats(o),da=d,db=deep(o),ra=rankOf(r),rb=rankOf(o);
-      const rows=(r.cat==='vel'?[['Mejor tiempo',a.best,b.best,v=>v!=null?num(v)+' s':'—',1],['Tiempo medio',a.avg,b.avg,v=>v!=null?num(v)+' s':'—',1],['Duelos ganados',da.duel,db.duel,v=>v!=null?v+' %':'—']]
+      const rows=(CT(r.cat)==='time'?[['Mejor tiempo',a.best,b.best,v=>v!=null?num(v)+' s':'—',1],['Tiempo medio',a.avg,b.avg,v=>v!=null?num(v)+' s':'—',1],['Duelos ganados',da.duel,db.duel,v=>v!=null?v+' %':'—']]
         :[['Victorias',a.pct,b.pct,v=>v!=null?v+' %':'—'],['Combates ganados',a.V,b.V,v=>v]]).concat([['Puntuación',ra?.elo,rb?.elo,v=>v??'—'],['Podios',a.podios,b.podios,v=>v],['Competiciones',da.traj.length,db.traj.length,v=>v]]);
       const vsH=x=>x.V+x.D?`${x.V}-${x.D}`:null,h2=da.rivals.find(x=>x.n.toLowerCase()===o.name.toLowerCase());
       h+=`<div class="cmp"><div class="cmh"><b style="color:${k.c}">${esc(r.name)}</b><b>${esc(o.name)}</b></div>${rows.map(([l,va,vb,f,low])=>{const A=va??null,B=vb??null,win=A!=null&&B!=null&&A!==B?((low?A<B:A>B)?'a':'b'):'';const mx=Math.max(A||0,B||0)||1;
@@ -1093,8 +1201,8 @@ function render(){
   charts={};ELO=null;
   $('rolebtn').textContent=CLOUD?(me?(isAdmin()?'Admin':'Mi cuenta'):'Entrar'):(isAdmin()?'Modo admin':'Modo organizador');
   const nt=document.querySelector('main .note');if(nt)nt.hidden=CLOUD;
-  const v=ui.view,fab=document.querySelector('.fab');if(fab)fab.hidden=!isAdmin()&&(v?.k==='comp'||v?.k==='cat'||v?.k==='robot'||v?.k==='review'||(!v&&ui.tab==='res'));
-  const h=ui.view?.k==='cat'?catHTML(ui.view.id,ui.view.cat):ui.view?.k==='review'?reviewHTML():ui.view?.k==='comp'?compHTML(ui.view.id):ui.view?.k==='robot'?robotHTML(ui.view.id):tabHTML();
+  const v=ui.view,fab=document.querySelector('.fab');if(fab)fab.hidden=!isAdmin()&&(v?.k==='comp'||v?.k==='cat'||v?.k==='robot'||v?.k==='review'||v?.k==='import'||(!v&&ui.tab==='res'));
+  const h=ui.view?.k==='import'?importHTML():ui.view?.k==='cat'?catHTML(ui.view.id,ui.view.cat):ui.view?.k==='review'?reviewHTML():ui.view?.k==='comp'?compHTML(ui.view.id):ui.view?.k==='robot'?robotHTML(ui.view.id):tabHTML();
   $('view').innerHTML=h;
   document.querySelectorAll('nav button').forEach(b=>b.toggleAttribute('aria-current',false)||(b.dataset.tab===ui.tab&&b.setAttribute('aria-current','page')));
   applyQ();
@@ -1182,14 +1290,14 @@ function resForm(pre={}){
   `<label>Competición<select name="compId" id="f-comp">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===def?' selected':''}>${esc(c.name)} · ${fmt(c.date)}</option>`).join('')}</select></label>
   <label>Robot<select name="robotId" id="f-rob">${S.robots.map(r=>`<option value="${esc(r.id)}"${r.id===rid?' selected':''}>${esc(r.name)} (${(CAT[r.cat]||CAT.vel).n})</option>`).join('')}</select></label><div id="dyn"></div>`,
   fd=>{const r=robot(fd.get('robotId')),o={id:uid(),compId:fd.get('compId'),robotId:r.id};if(fd.get('phase'))o.phase=fd.get('phase');if(String(fd.get('score')||'').trim())o.score=String(fd.get('score')).trim();
-    if(r.cat==='vel'){o.time=parseFloat(String(fd.get('time')).replace(',','.'));if(!(o.time>0))return 'Escribe un tiempo válido, por ejemplo 13,45.';const p=parseInt(fd.get('pos'));if(p>0)o.pos=p}
-    else{const p=parseInt(fd.get('pos'));if(p>0)o.pos=p;const oc=fd.get('outcome');if(oc){o.outcome=oc;o.rival=String(fd.get('rival')||'').trim();if(r.cat==='bb')o.method=fd.get('method')}else if(!o.pos)return 'Elige el resultado del combate o pon el puesto final.'}
+    if(CT(r.cat)==='time'){o.time=parseFloat(String(fd.get('time')).replace(',','.'));if(!(o.time>0))return 'Escribe un tiempo válido, por ejemplo 13,45.';const p=parseInt(fd.get('pos'));if(p>0)o.pos=p}
+    else{const p=parseInt(fd.get('pos'));if(p>0)o.pos=p;const oc=fd.get('outcome');if(oc){o.outcome=oc;o.rival=String(fd.get('rival')||'').trim();if(CT(r.cat)==='bb')o.method=fd.get('method')}else if(!o.pos)return 'Elige el resultado del combate o pon el puesto final.'}
     S.results.push(o)},'Guardar resultado');
   const PHS=`<label>Fase (opcional)<select name="phase" id="f-phase">${['','Grupos','Octavos de final','Cuartos de final','Semifinal','Tercer puesto','Final'].map(p=>`<option value="${p}">${p||'—'}</option>`).join('')}</select></label>`;
   const dyn=()=>{const r=robot($('f-rob').value);
-    $('dyn').innerHTML=r.cat==='vel'
+    $('dyn').innerHTML=CT(r.cat)==='time'
     ?`<div class="two"><label>Tiempo (s)<input name="time" id="f-time" inputmode="decimal" required placeholder="13,45"></label><label>Puesto final (opcional)<input type="number" inputmode="numeric" min="1" name="pos" id="f-pos"></label></div>${PHS}<p class="meta">Añade un resultado por cada manga; el mejor tiempo se calcula solo.</p>`
-    :`<label>Rival<input name="rival" id="f-rival" placeholder="Nombre del robot rival"></label><fieldset><legend>Resultado</legend><div class="seg">${[['V','Victoria'],['D','Derrota'],['E','Empate']].map(([k,n])=>`<label><input type="radio" name="outcome" id="f-o-${k}" value="${k}"><span>${n}</span></label>`).join('')}</div></fieldset>${r.cat==='bb'?`<label>Cómo terminó<select name="method" id="f-method"><option>KO</option><option>Decisión</option><option>Trampilla</option><option>Rendición</option><option>Abandono</option></select></label>`:''}${r.cat==='sumo'?`<label>Asaltos (opcional)<input name="score" id="f-score" placeholder="2-1"></label>`:''}${PHS}<label>Puesto final (opcional)<input type="number" inputmode="numeric" min="1" name="pos" id="f-cpos"></label><p class="meta">Puedes registrar cada combate, o solo el puesto final si no tienes el detalle.</p>`};
+    :`<label>Rival<input name="rival" id="f-rival" placeholder="Nombre del robot rival"></label><fieldset><legend>Resultado</legend><div class="seg">${[['V','Victoria'],['D','Derrota'],['E','Empate']].map(([k,n])=>`<label><input type="radio" name="outcome" id="f-o-${k}" value="${k}"><span>${n}</span></label>`).join('')}</div></fieldset>${CT(r.cat)==='bb'?`<label>Cómo terminó<select name="method" id="f-method"><option>KO</option><option>Decisión</option><option>Trampilla</option><option>Rendición</option><option>Abandono</option></select></label>`:''}${r.cat==='sumo'?`<label>Asaltos (opcional)<input name="score" id="f-score" placeholder="2-1"></label>`:''}${PHS}<label>Puesto final (opcional)<input type="number" inputmode="numeric" min="1" name="pos" id="f-cpos"></label><p class="meta">Puedes registrar cada combate, o solo el puesto final si no tienes el detalle.</p>`};
   $('f-rob').onchange=dyn;dyn();
 }
 function importForm(){
@@ -1229,6 +1337,9 @@ document.addEventListener('click',async e=>{
     case 'reject-changes':{const r=robot(d.id);if(r&&r.pending&&arm(t,'¿Descartar?')){delete r.pending;save();render();toast('Cambios descartados')}break}
     case 'approve-robot':{const r=robot(d.id);if(r){r.status='published';r.reason='';save();render();toast('Robot publicado')}break}
     case 'reject-robot':{const r=robot(d.id);if(r)openSheet('Rechazar robot',`<p class="meta">${esc(r.name)}${r.ownerEmail?' · '+esc(r.ownerEmail):''}</p><label>Motivo (lo verá el equipo)<textarea name="reason" id="f-rreason" rows="3" placeholder="Foto poco clara, datos incompletos…"></textarea></label>`,fd=>{r.status='rejected';r.reason=String(fd.get('reason')||'').trim()},'Rechazar');break}
+    case 'imp-open':importPicker(d.id);break;
+    case 'imp-cancel':IMP=null;go(null);break;
+    case 'imp-go':runImport();break;
     case 'cloud-demo':if(S.comps.some(c=>c.id==='rl26')){toast('Los datos de ejemplo ya están cargados');break}if(arm(t,'Toca otra vez para subirlos')){const keep=S;S=sample();upgrade();const demo=S;S=keep;delete demo.subs;mergeIn(demo);save();render();toast('Subiendo datos de ejemplo…')}break;
     case 'cloud-import':openSheet('Importar datos del prototipo',`<label>Pega los datos copiados con "Copiar datos" en el prototipo<textarea name="json" id="f-json2" rows="8" required></textarea></label><p class="meta">Se añaden a lo que ya hay. Si un elemento ya existe, se sustituye.</p>`,fd=>{try{const dd=JSON.parse(fd.get('json'));if(!Array.isArray(dd.robots))throw 0;mergeIn(dd);setTimeout(()=>toast('Subiendo datos…'),60)}catch(e){return 'Esos datos no tienen el formato de Arena.'}},'Importar');break;
     case 'approve':{const x=S.subs.find(y=>y.id===d.id);if(!x)break;const c={id:CLOUD?x.id:uid(),proposed:true,name:x.name,date:x.date,end:x.end||'',deadline:'',place:x.place,cats:x.cats,times:x.times||{},extras:x.extras||'',web:x.web||'',poster:x.poster||'',logo:x.logo||'',organizer:x.organizer||'',notes:''};S.comps.push(c);x.status='aprobada';x.compId=c.id;if(!save()){toast('No hay espacio para guardar.');break}render();toast('Publicada en el calendario');break}
@@ -1246,7 +1357,10 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='rsearch'){ui.q=e.target.value;applyQ()}});
-document.addEventListener('change',e=>{if(e.target.id==='cmp-sel'){ui.cmp={...(ui.cmp||{}),[e.target.dataset.for]:e.target.value};render();$('cmp-sel')?.scrollIntoView({block:'start'})}});
+document.addEventListener('change',e=>{
+  if(IMP&&e.target.id==='imp-comp'){IMP.comp=e.target.value;render();return}
+  if(IMP&&e.target.id==='imp-rep'){IMP.replace=e.target.checked;return}
+  if(IMP&&e.target.dataset.imp){const r=IMP.refs.find(x=>x.k===e.target.dataset.imp);if(r)r.match=e.target.value;return}if(e.target.id==='cmp-sel'){ui.cmp={...(ui.cmp||{}),[e.target.dataset.for]:e.target.value};render();$('cmp-sel')?.scrollIntoView({block:'start'})}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
 
 const hot=window.claude?.hot;
