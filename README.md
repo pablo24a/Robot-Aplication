@@ -52,14 +52,6 @@ Si organizas una competición, descarga la **[plantilla de resultados](plantilla
 
 Para ver la app no se recoge ningún dato personal. Si creas una cuenta, solo se guarda tu email para poder entrar, y nunca se publica. Tienes la política de privacidad completa en la propia app, en el enlace **Privacidad** al final de la página.
 
-## Archivos del repositorio
-
-- `index.html`: la app.
-- `config.js`: la conexión con el servidor.
-- `manifest.webmanifest`, `sw.js` e `icons/`: lo que hace que se pueda instalar y funcione sin conexión. Cada vez que subas un `index.html` nuevo, cambia también la línea `VERSION` de `sw.js`, para que los móviles descarguen la versión nueva.
-- `img/`: carteles e imágenes de ejemplo.
-- `og.png`: la imagen que se ve al compartir el enlace.
-
 ## Contacto
 
 ¿Falta una competición, hay un error o tienes una idea? Escribe a **pablo24acebes@gmail.com**.
