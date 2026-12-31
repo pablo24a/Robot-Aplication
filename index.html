@@ -138,7 +138,11 @@ body{font-family:var(--sf);-webkit-font-smoothing:antialiased}
 .seg{display:flex;gap:4px;padding:4px;margin:16px 0 4px;border-radius:12px;background:var(--card)}
 .seg button{flex:1;border:0;background:transparent;color:var(--mut);font-weight:600;font-size:15px;padding:9px 6px;border-radius:9px;transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.06)}
-.chips.ys{margin-top:-4px}
+.rkf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin:14px 0 0}
+.rkf label{display:flex;flex-direction:column;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--mut)}
+.rkf select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:0 36px 0 14px;border:0;border-radius:12px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230a84ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);font:inherit;font-size:16px;font-weight:600}
+.rkf select:disabled{opacity:.6}
+.rkt{margin:22px 0 2px;font-size:26px;line-height:1.1}.rkt span{display:block;margin-top:4px;font-family:var(--sf);font-size:15px;font-weight:500;color:var(--mut)}
 .rkl{display:flex;flex-direction:column;margin-top:8px;border-radius:16px;overflow:hidden;background:var(--card)}
 .rkr{display:grid;grid-template-columns:32px 46px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 14px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;border-top:.5px solid var(--line)}
 .rkr:first-child{border-top:0}
@@ -736,7 +740,7 @@ const CFG=Object.assign({url:'',key:''},window.ARENA_CONFIG?.supabase);
 const PRIV=Object.assign({responsable:'',contacto:''},window.ARENA_CONFIG?.privacidad);
 const PRIV_VER='1 · 22 dic 2026';
 const CLOUD=!!(CFG.url&&CFG.key);
-const APP_VER='31 dic 2026 · 21:30';
+const APP_VER='31 dic 2026 · 21:45';
 const SB_BASE=(()=>{let b=String(CFG.url).trim();try{b=new URL(b).origin}catch(e){}return b})();
 let sb=null,me=null,syncing=Promise.resolve(),LAST=null,CLOUD_READY=false;
 let S=null;
@@ -1524,8 +1528,6 @@ document.addEventListener('click',async e=>{
     case 'close':closeSheet();break;
     case 'back':go(null);break;
     case 'rmode':ui.rmode=d.m;render();break;
-    case 'rcat':ui.rcat=d.k;render();break;
-    case 'ry':ui.ry=d.y;render();break;
     case 'team':go({k:'team',id:d.id});break;
     case 'share':shareNow();break;
     case 'cal':calSheet(d.id);break;
@@ -1790,8 +1792,7 @@ function rankHTML(){
   const cats=Object.keys(CAT).filter(k=>S.robots.some(r=>r.cat===k&&pub(r))&&S.results.some(x=>robot(x.robotId)?.cat===k)),ys=seasons();
   if(!cats.length)return '<p class="empty">Aún no hay resultados para hacer un ranking.</p>';
   const k=cats.includes(ui.rcat)?ui.rcat:cats[0],y=ys.includes(ui.ry)?ui.ry:'',time=CT(k)==='time';
-  let h=`<div class="chips">${cats.map(c=>`<button class="chip" data-act="rcat" data-k="${c}" aria-pressed="${c===k}">${CAT[c].s}</button>`).join('')}</div>`;
-  if(ys.length>1)h+=`<div class="chips ys">${[['','Todas'],...ys.map(v=>[v,v])].map(([v,n])=>`<button class="chip" data-act="ry" data-y="${v}" aria-pressed="${v===y}">${v?'Temporada '+n:'Todas las temporadas'}</button>`).join('')}</div>`;
+  let h=`<div class="rkf"><label><span>Categoría</span><select data-rk="cat">${cats.map(c=>`<option value="${c}"${c===k?' selected':''}>${esc(CAT[c].n)}</option>`).join('')}</select></label><label><span>Temporada</span><select data-rk="y"${ys.length?'':' disabled'}>${[['','Todas'],...ys.map(v=>[v,v])].map(([v,n])=>`<option value="${v}"${v===y?' selected':''}>${n}</option>`).join('')}</select></label></div><h2 class="rkt">${esc(CAT[k].n)}<span>${y?'Temporada '+y:'Todas las temporadas'}</span></h2>`;
   let rows=[];
   if(time){const cd=id=>comp(id)?.date||'';S.robots.filter(r=>r.cat===k&&pub(r)).forEach(r=>{const ts=S.results.filter(x=>x.robotId===r.id&&Number.isFinite(x.time)&&(!y||cd(x.compId).startsWith(y))).map(x=>x.time);if(ts.length)rows.push({r,v:Math.min(...ts),n:ts.length})});rows.sort((a,b)=>a.v-b.v)}
   else{const E=elo(y);S.robots.filter(r=>r.cat===k&&pub(r)&&E.R[r.id]!=null).forEach(r=>{const hv=Object.entries(E.hist[r.id]||{}).sort((a,b)=>(comp(a[0])?.date||'').localeCompare(comp(b[0])?.date||'')).map(a=>a[1]),prev=hv.length>1?hv[hv.length-2]:1500;rows.push({r,v:E.R[r.id],d:Math.round(E.R[r.id]-prev),W:E.W[r.id]||0,L:E.L[r.id]||0})});rows.sort((a,b)=>b.v-a.v)}
@@ -1859,6 +1860,8 @@ function mergeSheet(id){const r=robot(id);if(!r||!isAdmin())return;const opts=S.
     ['team','version','weight','notes','kind','mcu','motors','battery','photo','anim'].forEach(f=>{if(!to[f]&&r[f])to[f]=r[f]});
     S.robots=S.robots.filter(x=>x!==r);if(S.claims)S.claims=S.claims.filter(c=>c.robotId!==r.id);
     ui.view={k:'robot',id:to.id};toast(`${old} se ha juntado con ${to.name}`)},'Juntar')}
+
+document.addEventListener('change',e=>{const t=e.target.closest?.('select[data-rk]');if(!t)return;if(t.dataset.rk==='cat')ui.rcat=t.value;else ui.ry=t.value;render()});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>ui);
 const start=d=>{if(d&&d.tab)Object.assign(ui,d);if(/^#\/[a-z]/.test(location.hash))ui.pend=location.hash;render();if(!$('splash').hidden){bgStart();splashPlay()}setTimeout(()=>privacyBanner(),400);if(CLOUD)bootCloud().catch(e=>{console.error(e);$('view').innerHTML=`<div class="rv rejected" style="margin-top:20px"><b>No se pudo conectar con el servidor</b><span>${esc(e.message||String(e))}. Revisa tu conexión y recarga la página.</span></div>`})};
