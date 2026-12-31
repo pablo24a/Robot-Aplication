@@ -740,7 +740,7 @@ const CFG=Object.assign({url:'',key:''},window.ARENA_CONFIG?.supabase);
 const PRIV=Object.assign({responsable:'',contacto:''},window.ARENA_CONFIG?.privacidad);
 const PRIV_VER='1 · 22 dic 2026';
 const CLOUD=!!(CFG.url&&CFG.key);
-const APP_VER='31 dic 2026 · 22:00';
+const APP_VER='31 dic 2026 · 22:15';
 const SB_BASE=(()=>{let b=String(CFG.url).trim();try{b=new URL(b).origin}catch(e){}return b})();
 let sb=null,me=null,syncing=Promise.resolve(),LAST=null,CLOUD_READY=false;
 let S=null;
@@ -951,7 +951,7 @@ function authChanged(session){syncing=syncing.catch(()=>{}).then(async()=>{const
 async function bootCloud(){
   if(!S.comps.length)$('view').innerHTML='<p class="empty" style="margin-top:28px">Cargando competiciones…</p>';
   await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.97.0';sc.onload=res;sc.onerror=()=>rej(new Error('No se pudo cargar la librería de Supabase'));document.head.appendChild(sc)});
-  sb=window.supabase.createClient(SB_BASE,String(CFG.key).trim());
+  sb=window.supabase.createClient(SB_BASE,String(CFG.key).trim(),{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(name,timeout,fn)=>await fn()}});
   await loadMe();await loadCloud();
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>authChanged(ev==='SIGNED_OUT'?null:session),0)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CLOUD_READY)syncing=syncing.then(loadCloud).catch(()=>{})});

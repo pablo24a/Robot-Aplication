@@ -1,6 +1,6 @@
 /* Arena: funciona sin conexión con lo último que se cargó.
    Cambia VERSION cada vez que subas un index.html nuevo. */
-const VERSION = 'arena-2026-12-31-2200';
+const VERSION = 'arena-2026-12-31-2215';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
