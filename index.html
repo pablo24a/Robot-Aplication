@@ -740,7 +740,7 @@ const CFG=Object.assign({url:'',key:''},window.ARENA_CONFIG?.supabase);
 const PRIV=Object.assign({responsable:'',contacto:''},window.ARENA_CONFIG?.privacidad);
 const PRIV_VER='1 · 22 dic 2026';
 const CLOUD=!!(CFG.url&&CFG.key);
-const APP_VER='31 dic 2026 · 21:45';
+const APP_VER='31 dic 2026 · 22:00';
 const SB_BASE=(()=>{let b=String(CFG.url).trim();try{b=new URL(b).origin}catch(e){}return b})();
 let sb=null,me=null,syncing=Promise.resolve(),LAST=null,CLOUD_READY=false;
 let S=null;
@@ -941,18 +941,19 @@ async function loadCloud(){
   let claims=[];if(me){const{data,error}=await sb.from('robot_claims').select('*');if(!error)claims=(data||[]).map(c=>({id:c.id,robotId:c.robot_id,userId:c.user_id,email:c.email||'',note:c.note||'',at:(c.created_at||'').slice(0,10)}))}
   S={robots,comps,results,subs,claims,mig:{}};LAST=snapLast();CLOUD_READY=true;cacheCloud();render();
 }
-async function loadMe(){const{data:{session}}=await sb.auth.getSession();if(!session){me=null;return}const u=session.user;
+async function loadMe(sess){let session=sess;if(session===undefined)({data:{session}}=await sb.auth.getSession());if(!session){me=null;return}const u=session.user;
   let r=await sb.from('profiles').select('role,privacy_version').eq('id',u.id).maybeSingle(),hasCol=!r.error;if(r.error)r=await sb.from('profiles').select('role').eq('id',u.id).maybeSingle();
   me={id:u.id,email:u.email,role:r.data?.role||'user',priv:r.data?.privacy_version||''};
   let pend=null;try{pend=localStorage.getItem('arena-priv-acc')}catch(e){}
   if(hasCol&&pend){const{error}=await sb.rpc('accept_privacy',{ver:pend});if(!error){me.priv=pend;try{localStorage.removeItem('arena-priv-acc')}catch(e){}}}
   if(hasCol&&me.priv!==PRIV_VER&&!pend)setTimeout(privacyGate,300)}
+function authChanged(session){syncing=syncing.catch(()=>{}).then(async()=>{const was=me?.id;await loadMe(session);if(was!==me?.id){await loadCloud();toast(me?'Has entrado como '+me.email:'Has cerrado sesión')}else render()}).catch(e=>toast('No se pudo cargar tu cuenta: '+(e?.message||e)))}
 async function bootCloud(){
   if(!S.comps.length)$('view').innerHTML='<p class="empty" style="margin-top:28px">Cargando competiciones…</p>';
   await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.97.0';sc.onload=res;sc.onerror=()=>rej(new Error('No se pudo cargar la librería de Supabase'));document.head.appendChild(sc)});
   sb=window.supabase.createClient(SB_BASE,String(CFG.key).trim());
   await loadMe();await loadCloud();
-  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')syncing=syncing.then(async()=>{const was=me?.id;await loadMe();if(was!==me?.id){await loadCloud();toast(me?'Has entrado como '+me.email:'Has cerrado sesión')}}).catch(()=>{})});
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>authChanged(ev==='SIGNED_OUT'?null:session),0)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CLOUD_READY)syncing=syncing.then(loadCloud).catch(()=>{})});
 }
 function mergeIn(d){for(const t of['robots','comps','results','subs']){if(!Array.isArray(d[t]))continue;S[t]??=[];const ix=new Map(S[t].map((x,i)=>[x.id,i]));d[t].forEach(x=>{if(!x||!x.id)return;ix.has(x.id)?S[t][ix.get(x.id)]=x:S[t].push(x)})}}
@@ -981,7 +982,7 @@ function loginSheet(msg){openSheet('Entrar',`${msg?`<p class="meta">${esc(msg)}<
     sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{if(error)return toast('No se pudo enviar el correo: '+error.message);codeSheet(em)})},'Enviar enlace')}
 function codeSheet(em,msg){openSheet('Revisa tu correo',`${msg?`<p class="meta" style="color:var(--red)">${esc(msg)}</p>`:''}<p>Te hemos enviado un correo a <b>${esc(em)}</b>.</p><p class="meta">Puedes abrir el enlace del correo o escribir aquí el código que aparece en él. El código sirve aunque abras el correo en otro dispositivo.</p><label>Código<input name="code" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="123456" style="font-size:24px;letter-spacing:.25em;text-align:center"></label>`,
   fd=>{const code=String(fd.get('code')||'').replace(/\D/g,'');if(code.length<6)return 'Escribe el código del correo.';
-    sb.auth.verifyOtp({email:em,token:code,type:'email'}).then(({error})=>{if(error)codeSheet(em,/expired|invalid/i.test(error.message)?'El código no es válido o ha caducado. Usa el del correo más reciente o pide uno nuevo.':'No se pudo entrar: '+error.message)})},'Entrar con el código')}
+    sb.auth.verifyOtp({email:em,token:code,type:'email'}).then(({data,error})=>{if(error)return codeSheet(em,/expired|invalid/i.test(error.message)?'El código no es válido o ha caducado. Usa el del correo más reciente o pide uno nuevo.':'No se pudo entrar: '+error.message);if(data?.session)authChanged(data.session);else codeSheet(em,'El servidor no ha devuelto la sesión. Pide un correo nuevo y prueba otra vez.')})},'Entrar con el código')}
 function accountSheet(){openSheet('Mi cuenta',`<p>Has entrado como <b>${esc(me.email)}</b>.</p><p class="meta">${isAdmin()?'Eres administrador: verificas propuestas y registras resultados.':'Puedes proponer competiciones y dar de alta tus robots. El administrador los revisa antes de publicarlos.'}</p><p class="meta">Aceptaste la política de privacidad${me.priv?' (versión '+esc(me.priv)+')':''}. <button type="button" class="lnkb" data-act="privacy">Leerla</button>. Para borrar tu cuenta o tus datos, escribe a ${PRIV.contacto?esc(PRIV.contacto):'la persona responsable'}.</p><button type="button" class="sec dan" data-act="logout" style="margin-top:8px">Cerrar sesión</button>`,()=>{},'Listo')}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
 function shrink(file,m=640){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let alpha=false;if(/png|webp|gif/.test(file.type)){try{const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){alpha=true;break}}catch(e){alpha=true}}res(alpha?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
